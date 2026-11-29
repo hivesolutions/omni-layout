@@ -56,8 +56,8 @@
         }, {
             name: "warning",
             label: "Warning",
-            title: "Store without product",
-            message: "Scan a product before the tag of a store"
+            title: "Location without product",
+            message: "Scan a product before the tag of a location"
         }, {
             name: "success",
             label: "Success",
