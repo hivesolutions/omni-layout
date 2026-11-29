@@ -1995,8 +1995,8 @@
         "Show notification": "Show notification",
         "Product not found": "Product not found",
         "No product with the code 5609999999999": "No product with the code 5609999999999",
-        "Store without product": "Store without product",
-        "Scan a product before the tag of a store": "Scan a product before the tag of a store",
+        "Location without product": "Location without product",
+        "Scan a product before the tag of a location": "Scan a product before the tag of a location",
         "Sale closed": "Sale closed",
         "Receipt issued": "Receipt issued",
         "Notification": "Notification",
@@ -2250,8 +2250,8 @@
         "Show notification": "Mostrar notificação",
         "Product not found": "Produto não encontrado",
         "No product with the code 5609999999999": "Nenhum produto com o código 5609999999999",
-        "Store without product": "Loja sem produto",
-        "Scan a product before the tag of a store": "Leia um produto antes da etiqueta de uma loja",
+        "Location without product": "Local sem produto",
+        "Scan a product before the tag of a location": "Leia um produto antes da etiqueta de um local",
         "Sale closed": "Venda fechada",
         "Receipt issued": "Recibo emitido",
         "Notification": "Notificação",
@@ -4291,8 +4291,8 @@
         }, {
             name: "warning",
             label: "Warning",
-            title: "Store without product",
-            message: "Scan a product before the tag of a store"
+            title: "Location without product",
+            message: "Scan a product before the tag of a location"
         }, {
             name: "success",
             label: "Success",
