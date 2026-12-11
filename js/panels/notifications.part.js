@@ -96,7 +96,7 @@
             // retrieves the (base) url and the app key values to be used
             // for the establishment of the pushi connection, then uses them
             // as the various arguments for the construction of the proxy object
-            var url = _element.attr("data-url");
+            var url = _element.attr("data-base_url");
             var key = _element.attr("data-key");
             var pushi = new Pushi(key, {
                 baseUrl: url,
