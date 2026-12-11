@@ -398,7 +398,7 @@
     padding: 8px 12px 8px 12px;
 }
 
-.omni-style .debug-bar .debug-bar-toolbar .debug-bar-clear {
+.omni-style .debug-bar .debug-bar-toolbar .debug-bar-split {
     margin-left: auto;
 }
 
@@ -420,6 +420,210 @@
 
 .omni-style .debug-bar .debug-bar-summary {
     color: #6b6b6b;
+}
+
+.omni-style .debug-bar .debug-bar-switch {
+    align-items: center;
+    color: #2d2d2d;
+    cursor: pointer;
+    display: flex;
+    flex: 0 0 auto;
+    font-size: 12px;
+    font-weight: normal;
+    gap: 6px;
+    margin: 0px 14px 0px 0px;
+    position: relative;
+    user-select: none;
+    -o-user-select: none;
+    -ms-user-select: none;
+    -moz-user-select: none;
+    -khtml-user-select: none;
+    -webkit-user-select: none;
+    white-space: nowrap;
+}
+
+.omni-style .debug-bar .debug-bar-switch > input {
+    height: 1px;
+    margin: 0px 0px 0px 0px;
+    opacity: 0;
+    pointer-events: none;
+    position: absolute;
+    width: 1px;
+}
+
+.omni-style .debug-bar .debug-bar-switch-track {
+    background-color: #cfcfcf;
+    border-radius: 8px;
+    display: inline-block;
+    flex: 0 0 auto;
+    height: 16px;
+    position: relative;
+    width: 28px;
+}
+
+.omni-style .debug-bar .debug-bar-switch-track:after {
+    background-color: #ffffff;
+    border-radius: 50%;
+    box-shadow: 0px 1px 2px rgba(0, 0, 0, 0.25);
+    -o-box-shadow: 0px 1px 2px rgba(0, 0, 0, 0.25);
+    -ms-box-shadow: 0px 1px 2px rgba(0, 0, 0, 0.25);
+    -moz-box-shadow: 0px 1px 2px rgba(0, 0, 0, 0.25);
+    -khtml-box-shadow: 0px 1px 2px rgba(0, 0, 0, 0.25);
+    -webkit-box-shadow: 0px 1px 2px rgba(0, 0, 0, 0.25);
+    content: "";
+    height: 12px;
+    left: 2px;
+    position: absolute;
+    top: 2px;
+    width: 12px;
+}
+
+.omni-style .debug-bar .debug-bar-switch > input:checked + .debug-bar-switch-track {
+    background-color: #3668c6;
+}
+
+.omni-style .debug-bar .debug-bar-switch > input:checked + .debug-bar-switch-track:after {
+    left: 14px;
+}
+
+.omni-style .debug-bar .debug-bar-switch > input:focus-visible + .debug-bar-switch-track {
+    outline: 2px solid #3668c6;
+    outline-offset: 2px;
+}
+
+.omni-style .debug-bar .debug-bar-gauge {
+    align-items: center;
+    display: none;
+    flex: 0 1 auto;
+    gap: 6px;
+    margin-right: 14px;
+    min-width: 0px;
+    overflow: hidden;
+}
+
+.omni-style .debug-bar .debug-bar-tool.persisted .debug-bar-gauge {
+    display: flex;
+}
+
+.omni-style .debug-bar .debug-bar-gauge-bar {
+    background-color: #e6e6e6;
+    border-radius: 2px;
+    display: inline-block;
+    flex: 0 0 auto;
+    height: 4px;
+    overflow: hidden;
+    width: 70px;
+}
+
+.omni-style .debug-bar .debug-bar-gauge-fill {
+    background-color: #3668c6;
+    display: block;
+    height: 100%;
+    width: 0%;
+}
+
+.omni-style .debug-bar .debug-bar-gauge-text {
+    color: #6b6b6b;
+    min-width: 0px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.omni-style .debug-bar .debug-bar-split {
+    display: flex;
+    flex: 0 0 auto;
+    position: relative;
+}
+
+.omni-style .debug-bar .debug-bar-clear-more {
+    display: none;
+    position: relative;
+    width: 8px;
+}
+
+.omni-style .debug-bar .debug-bar-clear-more:after {
+    border-bottom-color: #5f5f5f;
+    border-bottom-style: solid;
+    border-bottom-width: 2px;
+    border-right-color: #5f5f5f;
+    border-right-style: solid;
+    border-right-width: 2px;
+    content: "";
+    height: 5px;
+    left: 50%;
+    margin: -5px 0px 0px -4px;
+    pointer-events: none;
+    position: absolute;
+    top: 50%;
+    transform: rotate(45deg);
+    -o-transform: rotate(45deg);
+    -ms-transform: rotate(45deg);
+    -moz-transform: rotate(45deg);
+    -khtml-transform: rotate(45deg);
+    -webkit-transform: rotate(45deg);
+    width: 5px;
+}
+
+.omni-style .debug-bar .debug-bar-tool.persisted .debug-bar-clear {
+    border-bottom-right-radius: 0px;
+    border-top-right-radius: 0px;
+}
+
+.omni-style .debug-bar .debug-bar-tool.persisted .debug-bar-clear-more {
+    border-bottom-left-radius: 0px;
+    border-left-width: 0px;
+    border-top-left-radius: 0px;
+    display: inline-block;
+}
+
+.omni-style .debug-bar .debug-bar-menu {
+    background-color: #ffffff;
+    border: 1px solid #cfcfcf;
+    border-radius: 3px;
+    box-shadow: 0px 6px 18px rgba(0, 0, 0, 0.12);
+    -o-box-shadow: 0px 6px 18px rgba(0, 0, 0, 0.12);
+    -ms-box-shadow: 0px 6px 18px rgba(0, 0, 0, 0.12);
+    -moz-box-shadow: 0px 6px 18px rgba(0, 0, 0, 0.12);
+    -khtml-box-shadow: 0px 6px 18px rgba(0, 0, 0, 0.12);
+    -webkit-box-shadow: 0px 6px 18px rgba(0, 0, 0, 0.12);
+    display: none;
+    list-style: none;
+    margin: 4px 0px 0px 0px;
+    min-width: 200px;
+    padding: 4px 0px 4px 0px;
+    position: absolute;
+    right: 0px;
+    top: 100%;
+    z-index: 2;
+}
+
+.omni-style .debug-bar .debug-bar-split.open .debug-bar-menu {
+    display: block;
+}
+
+.omni-style .debug-bar .debug-bar-menu-item {
+    color: #2d2d2d;
+    cursor: pointer;
+    display: flex;
+    flex-direction: column;
+    padding: 6px 12px 6px 12px;
+    user-select: none;
+    -o-user-select: none;
+    -ms-user-select: none;
+    -moz-user-select: none;
+    -khtml-user-select: none;
+    -webkit-user-select: none;
+    white-space: nowrap;
+}
+
+.omni-style .debug-bar .debug-bar-menu-item:hover {
+    background-color: #eef3fb;
+}
+
+.omni-style .debug-bar .debug-bar-menu-hint {
+    color: #6b6b6b;
+    font-size: 11px;
 }
 
 .omni-style .debug-bar .debug-bar-logs {
@@ -455,6 +659,10 @@
 
 .omni-style .debug-bar .debug-bar-log.warning {
     background-color: #fef8ec;
+}
+
+.omni-style .debug-bar .debug-bar-log.kept {
+    opacity: 0.55;
 }
 
 .omni-style .debug-bar .debug-bar-log-time {
@@ -1492,6 +1700,24 @@
     -webkit-transition: transform 0.25s cubic-bezier(0.645, 0.045, 0.355, 1.0), opacity 0.15s cubic-bezier(0.645, 0.045, 0.355, 1.0), visibility 0s linear 0.25s;
 }
 
+.omni-style.animations .debug-bar .debug-bar-switch-track {
+    transition: background-color 0.15s cubic-bezier(0.645, 0.045, 0.355, 1.0);
+    -o-transition: background-color 0.15s cubic-bezier(0.645, 0.045, 0.355, 1.0);
+    -ms-transition: background-color 0.15s cubic-bezier(0.645, 0.045, 0.355, 1.0);
+    -moz-transition: background-color 0.15s cubic-bezier(0.645, 0.045, 0.355, 1.0);
+    -khtml-transition: background-color 0.15s cubic-bezier(0.645, 0.045, 0.355, 1.0);
+    -webkit-transition: background-color 0.15s cubic-bezier(0.645, 0.045, 0.355, 1.0);
+}
+
+.omni-style.animations .debug-bar .debug-bar-switch-track:after {
+    transition: left 0.15s cubic-bezier(0.645, 0.045, 0.355, 1.0);
+    -o-transition: left 0.15s cubic-bezier(0.645, 0.045, 0.355, 1.0);
+    -ms-transition: left 0.15s cubic-bezier(0.645, 0.045, 0.355, 1.0);
+    -moz-transition: left 0.15s cubic-bezier(0.645, 0.045, 0.355, 1.0);
+    -khtml-transition: left 0.15s cubic-bezier(0.645, 0.045, 0.355, 1.0);
+    -webkit-transition: left 0.15s cubic-bezier(0.645, 0.045, 0.355, 1.0);
+}
+
 .omni-style.animations .notifications-stack.bottom-left {
     transition: bottom 0.25s cubic-bezier(0.645, 0.045, 0.355, 1.0);
     -o-transition: bottom 0.25s cubic-bezier(0.645, 0.045, 0.355, 1.0);
@@ -1613,6 +1839,66 @@
 }
 
 .omni-style .debug-bar.theme-graphite .debug-bar-summary {
+    color: #8a8a8a;
+}
+
+.omni-style .debug-bar.theme-graphite .debug-bar-switch {
+    color: #e6e6e6;
+}
+
+.omni-style .debug-bar.theme-graphite .debug-bar-switch-track {
+    background-color: #444444;
+}
+
+.omni-style .debug-bar.theme-graphite .debug-bar-switch > input:checked + .debug-bar-switch-track {
+    background-color: #3668c6;
+}
+
+.omni-style .debug-bar.theme-graphite .debug-bar-switch > input:checked + .debug-bar-switch-track:after {
+    background-color: #ffffff;
+}
+
+.omni-style .debug-bar.theme-graphite .debug-bar-switch > input:focus-visible + .debug-bar-switch-track {
+    outline-color: #3668c6;
+}
+
+.omni-style .debug-bar.theme-graphite .debug-bar-gauge-bar {
+    background-color: #444444;
+}
+
+.omni-style .debug-bar.theme-graphite .debug-bar-gauge-fill {
+    background-color: #3668c6;
+}
+
+.omni-style .debug-bar.theme-graphite .debug-bar-gauge-text {
+    color: #8a8a8a;
+}
+
+.omni-style .debug-bar.theme-graphite .debug-bar-clear-more:after {
+    border-bottom-color: #a0a0a0;
+    border-right-color: #a0a0a0;
+}
+
+.omni-style .debug-bar.theme-graphite .debug-bar-menu {
+    background-color: #242424;
+    border: 1px solid #444444;
+    box-shadow: 0px 6px 18px rgba(0, 0, 0, 0.4);
+    -o-box-shadow: 0px 6px 18px rgba(0, 0, 0, 0.4);
+    -ms-box-shadow: 0px 6px 18px rgba(0, 0, 0, 0.4);
+    -moz-box-shadow: 0px 6px 18px rgba(0, 0, 0, 0.4);
+    -khtml-box-shadow: 0px 6px 18px rgba(0, 0, 0, 0.4);
+    -webkit-box-shadow: 0px 6px 18px rgba(0, 0, 0, 0.4);
+}
+
+.omni-style .debug-bar.theme-graphite .debug-bar-menu-item {
+    color: #e6e6e6;
+}
+
+.omni-style .debug-bar.theme-graphite .debug-bar-menu-item:hover {
+    background-color: #333a4a;
+}
+
+.omni-style .debug-bar.theme-graphite .debug-bar-menu-hint {
     color: #8a8a8a;
 }
 
@@ -2157,6 +2443,66 @@
     color: #8190a8;
 }
 
+.omni-style .debug-bar.theme-midnight .debug-bar-switch {
+    color: #e2e8f0;
+}
+
+.omni-style .debug-bar.theme-midnight .debug-bar-switch-track {
+    background-color: #2b3a57;
+}
+
+.omni-style .debug-bar.theme-midnight .debug-bar-switch > input:checked + .debug-bar-switch-track {
+    background-color: #38bdf8;
+}
+
+.omni-style .debug-bar.theme-midnight .debug-bar-switch > input:checked + .debug-bar-switch-track:after {
+    background-color: #04121f;
+}
+
+.omni-style .debug-bar.theme-midnight .debug-bar-switch > input:focus-visible + .debug-bar-switch-track {
+    outline-color: #38bdf8;
+}
+
+.omni-style .debug-bar.theme-midnight .debug-bar-gauge-bar {
+    background-color: #2b3a57;
+}
+
+.omni-style .debug-bar.theme-midnight .debug-bar-gauge-fill {
+    background-color: #38bdf8;
+}
+
+.omni-style .debug-bar.theme-midnight .debug-bar-gauge-text {
+    color: #8190a8;
+}
+
+.omni-style .debug-bar.theme-midnight .debug-bar-clear-more:after {
+    border-bottom-color: #94a3b8;
+    border-right-color: #94a3b8;
+}
+
+.omni-style .debug-bar.theme-midnight .debug-bar-menu {
+    background-color: #0f1724;
+    border: 1px solid #2b3a57;
+    box-shadow: 0px 6px 18px rgba(0, 0, 0, 0.4);
+    -o-box-shadow: 0px 6px 18px rgba(0, 0, 0, 0.4);
+    -ms-box-shadow: 0px 6px 18px rgba(0, 0, 0, 0.4);
+    -moz-box-shadow: 0px 6px 18px rgba(0, 0, 0, 0.4);
+    -khtml-box-shadow: 0px 6px 18px rgba(0, 0, 0, 0.4);
+    -webkit-box-shadow: 0px 6px 18px rgba(0, 0, 0, 0.4);
+}
+
+.omni-style .debug-bar.theme-midnight .debug-bar-menu-item {
+    color: #e2e8f0;
+}
+
+.omni-style .debug-bar.theme-midnight .debug-bar-menu-item:hover {
+    background-color: #1e3a5f;
+}
+
+.omni-style .debug-bar.theme-midnight .debug-bar-menu-hint {
+    color: #8190a8;
+}
+
 .omni-style .debug-bar.theme-midnight .debug-bar-log {
     border-bottom: 1px solid #17223a;
 }
@@ -2695,6 +3041,66 @@
 }
 
 .omni-style .debug-bar.theme-amber .debug-bar-summary {
+    color: #9a8667;
+}
+
+.omni-style .debug-bar.theme-amber .debug-bar-switch {
+    color: #f3e5c9;
+}
+
+.omni-style .debug-bar.theme-amber .debug-bar-switch-track {
+    background-color: #4a3f31;
+}
+
+.omni-style .debug-bar.theme-amber .debug-bar-switch > input:checked + .debug-bar-switch-track {
+    background-color: #ffb000;
+}
+
+.omni-style .debug-bar.theme-amber .debug-bar-switch > input:checked + .debug-bar-switch-track:after {
+    background-color: #1a1206;
+}
+
+.omni-style .debug-bar.theme-amber .debug-bar-switch > input:focus-visible + .debug-bar-switch-track {
+    outline-color: #ffb000;
+}
+
+.omni-style .debug-bar.theme-amber .debug-bar-gauge-bar {
+    background-color: #4a3f31;
+}
+
+.omni-style .debug-bar.theme-amber .debug-bar-gauge-fill {
+    background-color: #ffb000;
+}
+
+.omni-style .debug-bar.theme-amber .debug-bar-gauge-text {
+    color: #9a8667;
+}
+
+.omni-style .debug-bar.theme-amber .debug-bar-clear-more:after {
+    border-bottom-color: #b8a27f;
+    border-right-color: #b8a27f;
+}
+
+.omni-style .debug-bar.theme-amber .debug-bar-menu {
+    background-color: #121110;
+    border: 1px solid #4a3f31;
+    box-shadow: 0px 6px 18px rgba(0, 0, 0, 0.4);
+    -o-box-shadow: 0px 6px 18px rgba(0, 0, 0, 0.4);
+    -ms-box-shadow: 0px 6px 18px rgba(0, 0, 0, 0.4);
+    -moz-box-shadow: 0px 6px 18px rgba(0, 0, 0, 0.4);
+    -khtml-box-shadow: 0px 6px 18px rgba(0, 0, 0, 0.4);
+    -webkit-box-shadow: 0px 6px 18px rgba(0, 0, 0, 0.4);
+}
+
+.omni-style .debug-bar.theme-amber .debug-bar-menu-item {
+    color: #f3e5c9;
+}
+
+.omni-style .debug-bar.theme-amber .debug-bar-menu-item:hover {
+    background-color: #3a2f1c;
+}
+
+.omni-style .debug-bar.theme-amber .debug-bar-menu-hint {
     color: #9a8667;
 }
 
@@ -3239,6 +3645,66 @@
     color: #8ba0af;
 }
 
+.omni-style .debug-bar.theme-frontdoor .debug-bar-switch {
+    color: #e6eef3;
+}
+
+.omni-style .debug-bar.theme-frontdoor .debug-bar-switch-track {
+    background-color: #3b4c59;
+}
+
+.omni-style .debug-bar.theme-frontdoor .debug-bar-switch > input:checked + .debug-bar-switch-track {
+    background-color: #5cc0f0;
+}
+
+.omni-style .debug-bar.theme-frontdoor .debug-bar-switch > input:checked + .debug-bar-switch-track:after {
+    background-color: #0b1d29;
+}
+
+.omni-style .debug-bar.theme-frontdoor .debug-bar-switch > input:focus-visible + .debug-bar-switch-track {
+    outline-color: #5cc0f0;
+}
+
+.omni-style .debug-bar.theme-frontdoor .debug-bar-gauge-bar {
+    background-color: #3b4c59;
+}
+
+.omni-style .debug-bar.theme-frontdoor .debug-bar-gauge-fill {
+    background-color: #5cc0f0;
+}
+
+.omni-style .debug-bar.theme-frontdoor .debug-bar-gauge-text {
+    color: #8ba0af;
+}
+
+.omni-style .debug-bar.theme-frontdoor .debug-bar-clear-more:after {
+    border-bottom-color: #9fb2c0;
+    border-right-color: #9fb2c0;
+}
+
+.omni-style .debug-bar.theme-frontdoor .debug-bar-menu {
+    background-color: #1f2a33;
+    border: 1px solid #3b4c59;
+    box-shadow: 0px 6px 18px rgba(0, 0, 0, 0.4);
+    -o-box-shadow: 0px 6px 18px rgba(0, 0, 0, 0.4);
+    -ms-box-shadow: 0px 6px 18px rgba(0, 0, 0, 0.4);
+    -moz-box-shadow: 0px 6px 18px rgba(0, 0, 0, 0.4);
+    -khtml-box-shadow: 0px 6px 18px rgba(0, 0, 0, 0.4);
+    -webkit-box-shadow: 0px 6px 18px rgba(0, 0, 0, 0.4);
+}
+
+.omni-style .debug-bar.theme-frontdoor .debug-bar-menu-item {
+    color: #e6eef3;
+}
+
+.omni-style .debug-bar.theme-frontdoor .debug-bar-menu-item:hover {
+    background-color: #2b4556;
+}
+
+.omni-style .debug-bar.theme-frontdoor .debug-bar-menu-hint {
+    color: #8ba0af;
+}
+
 .omni-style .debug-bar.theme-frontdoor .debug-bar-log {
     border-bottom: 1px solid #27343e;
 }
@@ -3777,6 +4243,66 @@
 }
 
 .omni-style .debug-bar.theme-aubergine .debug-bar-summary {
+    color: #a291b3;
+}
+
+.omni-style .debug-bar.theme-aubergine .debug-bar-switch {
+    color: #ede4f5;
+}
+
+.omni-style .debug-bar.theme-aubergine .debug-bar-switch-track {
+    background-color: #4a3760;
+}
+
+.omni-style .debug-bar.theme-aubergine .debug-bar-switch > input:checked + .debug-bar-switch-track {
+    background-color: #a78bfa;
+}
+
+.omni-style .debug-bar.theme-aubergine .debug-bar-switch > input:checked + .debug-bar-switch-track:after {
+    background-color: #1a1030;
+}
+
+.omni-style .debug-bar.theme-aubergine .debug-bar-switch > input:focus-visible + .debug-bar-switch-track {
+    outline-color: #a78bfa;
+}
+
+.omni-style .debug-bar.theme-aubergine .debug-bar-gauge-bar {
+    background-color: #4a3760;
+}
+
+.omni-style .debug-bar.theme-aubergine .debug-bar-gauge-fill {
+    background-color: #a78bfa;
+}
+
+.omni-style .debug-bar.theme-aubergine .debug-bar-gauge-text {
+    color: #a291b3;
+}
+
+.omni-style .debug-bar.theme-aubergine .debug-bar-clear-more:after {
+    border-bottom-color: #b8a6c9;
+    border-right-color: #b8a6c9;
+}
+
+.omni-style .debug-bar.theme-aubergine .debug-bar-menu {
+    background-color: #1d1426;
+    border: 1px solid #4a3760;
+    box-shadow: 0px 6px 18px rgba(0, 0, 0, 0.4);
+    -o-box-shadow: 0px 6px 18px rgba(0, 0, 0, 0.4);
+    -ms-box-shadow: 0px 6px 18px rgba(0, 0, 0, 0.4);
+    -moz-box-shadow: 0px 6px 18px rgba(0, 0, 0, 0.4);
+    -khtml-box-shadow: 0px 6px 18px rgba(0, 0, 0, 0.4);
+    -webkit-box-shadow: 0px 6px 18px rgba(0, 0, 0, 0.4);
+}
+
+.omni-style .debug-bar.theme-aubergine .debug-bar-menu-item {
+    color: #ede4f5;
+}
+
+.omni-style .debug-bar.theme-aubergine .debug-bar-menu-item:hover {
+    background-color: #3b2a55;
+}
+
+.omni-style .debug-bar.theme-aubergine .debug-bar-menu-hint {
     color: #a291b3;
 }
 

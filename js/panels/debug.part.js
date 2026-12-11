@@ -26,6 +26,14 @@
         var MAXIMUM_RECORDS = 500;
 
         /**
+         * The maximum number of records of the logs kept in the session
+         * storage of the browser while the logs are persisted (across the
+         * loads of the pages of the tab), the oldest ones being dropped
+         * once the limit is reached.
+         */
+        var MAXIMUM_KEPT = 1000;
+
+        /**
          * The maximum number of recent codes typed by the scan tool that are
          * kept in the local storage, the oldest ones being dropped.
          */
@@ -257,33 +265,43 @@
 
         /**
          * Retrieves the value stored under the provided key in the local
-         * storage, ignoring the local storage in case it's not accessible.
+         * storage (or in the session storage), ignoring the storage in case
+         * it's not accessible.
          *
          * @param {String}
          *            key The key of the value to be retrieved.
+         * @param {Boolean}
+         *            session If the value is retrieved from the session
+         *            storage (the one of the tab) instead of the local one.
          * @return {String} The value stored under the key, or an invalid
          *         value in case there's none.
          */
-        var _get = function(key) {
+        var _get = function(key, session) {
             try {
-                return window.localStorage && window.localStorage.getItem(key);
+                var storage = session ? window.sessionStorage : window.localStorage;
+                return storage && storage.getItem(key);
             } catch (exception) {
                 return null;
             }
         };
 
         /**
-         * Stores the provided value under the key in the local storage,
-         * ignoring the local storage in case it's not accessible.
+         * Stores the provided value under the key in the local storage (or in
+         * the session storage), ignoring the storage in case it's not
+         * accessible (or full).
          *
          * @param {String}
          *            key The key of the value to be stored.
          * @param {String}
          *            value The value to be stored.
+         * @param {Boolean}
+         *            session If the value is stored in the session storage
+         *            (the one of the tab) instead of the local one.
          */
-        var _set = function(key, value) {
+        var _set = function(key, value, session) {
             try {
-                window.localStorage && window.localStorage.setItem(key, value);
+                var storage = session ? window.sessionStorage : window.localStorage;
+                storage && storage.setItem(key, value);
             } catch (exception) {
                 // ignores the exception as the storage of the values of the
                 // bar is a convenience of the browser (best effort)
@@ -292,14 +310,17 @@
 
         /**
          * Adds the provided record (time, level, name and message) to the
-         * records of the logs kept in memory, dropping the oldest one once
-         * the limit is reached, and notifies the bars about it.
+         * records of the logs kept in memory, with the path of the page it's
+         * logged in (shown once it's kept by a later load of the tab),
+         * dropping the oldest one once the limit is reached, and notifies
+         * the bars about it.
          *
          * @param {Object}
          *            record The record to be added to the logs.
          */
         var _record = function(record) {
             var records = _window.data("udebug_records");
+            record.path = document.location.pathname;
             records.push(record);
             records.length > MAXIMUM_RECORDS && records.shift();
             _body.triggerHandler("debug_record", [record]);
@@ -347,14 +368,19 @@
 
         /**
          * Removes the value stored under the provided key in the local
-         * storage, ignoring the local storage in case it's not accessible.
+         * storage (or in the session storage), ignoring the storage in case
+         * it's not accessible.
          *
          * @param {String}
          *            key The key of the value to be removed.
+         * @param {Boolean}
+         *            session If the value is removed from the session
+         *            storage (the one of the tab) instead of the local one.
          */
-        var _remove = function(key) {
+        var _remove = function(key, session) {
             try {
-                window.localStorage && window.localStorage.removeItem(key);
+                var storage = session ? window.sessionStorage : window.localStorage;
+                storage && storage.removeItem(key);
             } catch (exception) {
                 // ignores the exception as the storage of the values of the
                 // bar is a convenience of the browser (best effort)
@@ -554,6 +580,86 @@
                 + _pad(date.getSeconds(), 2);
         };
 
+        /**
+         * Retrieves the records of the logs kept in the session storage of
+         * the browser by the earlier loads of the pages of the tab (while the
+         * logs are persisted), as records of the logs, skipping the ones of
+         * the current load (kept once it was hidden, eg: in the cache of the
+         * browser) and the ones that are not valid (eg: stored by another
+         * version of the bar), an empty list in case there's none.
+         *
+         * @return {Array} The records of the logs kept by the earlier loads,
+         *         oldest first, each one with the time of its load.
+         */
+        var _kept = function() {
+            var loaded = _window.data("udebug_loaded");
+            var values = null;
+            var kept = [];
+            try {
+                values = JSON.parse(_get("omni:debug:records", true) || "[]");
+            } catch (exception) {
+                values = null;
+            }
+            values = values instanceof Array ? values : [];
+            for (var index = 0; index < values.length; index++) {
+                var value = values[index] || {};
+                var isValid = typeof value.time === "number" && typeof value.loaded === "number"
+                    && (LEVELS.indexOf(value.level) !== -1 || value.level === "critical")
+                    && typeof value.name === "string" && typeof value.message === "string"
+                    && typeof value.path === "string";
+                if (!isValid || value.loaded === loaded) {
+                    continue;
+                }
+                kept.push({
+                    time: new Date(value.time),
+                    level: value.level,
+                    name: value.name,
+                    message: value.message,
+                    path: value.path,
+                    loaded: value.loaded
+                });
+            }
+            return kept;
+        };
+
+        /**
+         * Stores the records of the logs of the current load in the session
+         * storage of the browser, after the ones kept by the earlier loads of
+         * the tab (read again, as a later load may have kept its own once this
+         * page is restored from the cache of the browser), in the order of
+         * their times, the oldest ones being dropped once the limit is reached,
+         * and marks the time they're stored at (so that a later clear of every
+         * kept record removes them from the page once it's restored).
+         */
+        var _keep = function() {
+            _window.data("udebug_stored", new Date().getTime());
+            var loaded = _window.data("udebug_loaded");
+            var records = _window.data("udebug_records");
+            var kept = _kept();
+            var values = [];
+            for (var index = 0; index < records.length; index++) {
+                kept.push(jQuery.extend({}, records[index], {
+                    loaded: loaded
+                }));
+            }
+            kept.sort(function(first, second) {
+                return first.time.getTime() - second.time.getTime();
+            });
+            kept = kept.slice(-MAXIMUM_KEPT);
+            for (var index = 0; index < kept.length; index++) {
+                var record = kept[index];
+                values.push({
+                    time: record.time.getTime(),
+                    level: record.level,
+                    name: record.name,
+                    message: record.message,
+                    path: record.path,
+                    loaded: record.loaded
+                });
+            }
+            _set("omni:debug:records", JSON.stringify(values), true);
+        };
+
         // retrieves the value of the global registration of the capture
         // of the logs, as the records are kept for the window (so that the
         // records survive the bar being created again by the async navigation)
@@ -561,12 +667,16 @@
         var isRegistered = _window.data("udebug_global");
         _window.data("udebug_global", true);
 
-        // in case the capture of the logs is not yet registered, adds a
-        // handler to the default logger (the one the loggers of the plugins
-        // propagate their records to) and registers for the errors of the
-        // page, that are kept as records of the console
+        // in case the capture of the logs is not yet registered, starts the
+        // records of the logs of this load (with the ones kept by the earlier
+        // loads of the tab, while the logs are persisted), adds a handler to
+        // the default logger (the one the loggers of the plugins propagate
+        // their records to) and registers for the errors of the page, that
+        // are kept as records of the console
         if (!isRegistered) {
+            _window.data("udebug_loaded", new Date().getTime());
             _window.data("udebug_records", []);
+            _window.data("udebug_kept", _get("omni:debug:persist") ? _kept() : []);
             var handler = new Logging.Handler();
             handler.emit = function(record) {
                 var parts = [_string(record.getMessage())];
@@ -603,6 +713,29 @@
                     message: "Unhandled rejection: "
                         + (reason && reason.message ? reason.message : _string(reason))
                 });
+            });
+
+            // registers for the hide of the page (once it's unloaded, eg: by a
+            // reload, or kept in the cache of the browser) so that its records
+            // are kept in the session storage while the logs are persisted, and
+            // for the show of the page restored from the cache so that the kept
+            // records (of the loads since) are read again, the records of the
+            // page being removed in case they were kept and every kept record
+            // was cleared since (by a later load), notifying the bars
+            _window.bind("pagehide", function() {
+                _get("omni:debug:persist") && _keep();
+            });
+            _window.bind("pageshow", function(event) {
+                var original = event.originalEvent || event;
+                if (!original.persisted) {
+                    return;
+                }
+                var records = _window.data("udebug_records");
+                var stored = _window.data("udebug_stored");
+                var cleared = Number(_get("omni:debug:cleared", true));
+                stored && cleared >= stored && records.splice(0, records.length);
+                _window.data("udebug_kept", _get("omni:debug:persist") ? _kept() : []);
+                _body.triggerHandler("debug_kept");
             });
 
             // registers for the events of the asynchronous navigation of the
@@ -709,7 +842,10 @@
          * page (newest first) filtered by the level of this browser, by the
          * plugin that logged them and by the text of the filter (as the one
          * of the console of the developer tools of the browsers), with the
-         * switch of the level and the button that clears the records.
+         * switch of the level, the switch that persists the records across
+         * the loads of the pages of the tab (the ones of the earlier loads
+         * shown faded, after the ones of the page) and the button that clears
+         * the records, with the menu that clears every kept record.
          *
          * @param {Element}
          *            panel The panel of the tool to be built.
@@ -728,18 +864,64 @@
                 + "<input type=\"text\" class=\"debug-bar-input debug-bar-logs-filter\""
                 + " autocomplete=\"off\" placeholder=\"" + jQuery.uxlocale("Filter") + "\""
                 + " title=\"" + jQuery.uxlocale("Text, /regular expression/ or -text to exclude")
-                + "\" />" + "<span class=\"debug-bar-summary\"></span>"
+                + "\" />" + "<label class=\"debug-bar-switch\" title=\""
+                + jQuery.uxlocale("Keep the records across the reloads of this tab") + "\">"
+                + "<input type=\"checkbox\" class=\"debug-bar-persist\" role=\"switch\" />"
+                + "<span class=\"debug-bar-switch-track\"></span>"
+                + jQuery.uxlocale("Persist logs") + "</label>"
+                + "<span class=\"debug-bar-gauge\">" + "<span class=\"debug-bar-gauge-bar\">"
+                + "<span class=\"debug-bar-gauge-fill\"></span>" + "</span>"
+                + "<span class=\"debug-bar-gauge-text\"></span>" + "</span>"
+                + "<span class=\"debug-bar-summary\"></span>"
+                + "<span class=\"debug-bar-split\">"
                 + "<span class=\"debug-bar-button debug-bar-clear\">" + jQuery.uxlocale("Clear")
-                + "</span>" + "</div>" + "<ul class=\"debug-bar-logs\"></ul>");
+                + "</span>" + "<span class=\"debug-bar-button debug-bar-clear-more\" title=\""
+                + jQuery.uxlocale("More options to clear") + "\"></span>"
+                + "<ul class=\"debug-bar-menu\">"
+                + "<li class=\"debug-bar-menu-item\" data-name=\"page\">"
+                + "<span class=\"debug-bar-menu-label\">" + jQuery.uxlocale("Clear this page")
+                + "</span>" + "<span class=\"debug-bar-menu-hint\"></span>" + "</li>"
+                + "<li class=\"debug-bar-menu-item\" data-name=\"all\">"
+                + "<span class=\"debug-bar-menu-label\">"
+                + jQuery.uxlocale("Clear all kept records") + "</span>"
+                + "<span class=\"debug-bar-menu-hint\"></span>" + "</li>" + "</ul>" + "</span>"
+                + "</div>" + "<ul class=\"debug-bar-logs\"></ul>");
 
             // retrieves the references to the elements of the panel that are
             // going to be used in the rendering of the records
             var levelSelect = jQuery(".debug-bar-level", panel);
             var plugin = jQuery(".debug-bar-plugin", panel);
             var search = jQuery(".debug-bar-logs-filter", panel);
+            var persist = jQuery(".debug-bar-persist", panel);
+            var gaugeFill = jQuery(".debug-bar-gauge-fill", panel);
+            var gaugeText = jQuery(".debug-bar-gauge-text", panel);
             var summary = jQuery(".debug-bar-summary", panel);
+            var split = jQuery(".debug-bar-split", panel);
             var clear = jQuery(".debug-bar-clear", panel);
+            var more = jQuery(".debug-bar-clear-more", panel);
+            var items = jQuery(".debug-bar-menu-item", panel);
+            var pageHint = jQuery(".debug-bar-menu-item[data-name=\"page\"] > .debug-bar-menu-hint",
+                panel);
+            var allHint = jQuery(".debug-bar-menu-item[data-name=\"all\"] > .debug-bar-menu-hint",
+                panel);
             var list = jQuery(".debug-bar-logs", panel);
+
+            /**
+             * Sets the switch of the persistence of the logs with the value of
+             * the local storage (changed by a later load of the tab once this
+             * page is restored from the cache of the browser), without notifying
+             * its change, marking the panel so that the gauge of the kept
+             * records and the menu of the clear are shown while it's on.
+             */
+            var _persisted = function() {
+                var isPersisted = Boolean(_get("omni:debug:persist"));
+                persist.attr("checked", isPersisted);
+                panel.toggleClass("persisted", isPersisted);
+            };
+
+            // sets the switch of the persistence of the logs with the value of
+            // the local storage
+            _persisted();
 
             // populates the select of the level with the levels of the logs,
             // with their names localized and the current level selected
@@ -871,26 +1053,35 @@
 
             /**
              * Renders the records of the logs in the list of the panel, the
-             * newest first, keeping the ones at or above the level of the bar,
-             * of the selected plugin and matching the text of the filter, and
-             * updates the options of the select of the plugins with the plugins
-             * of the records.
+             * newest first (the ones of the page before the ones kept by the
+             * earlier loads of the tab), keeping the ones at or above the level
+             * of the bar, of the selected plugin and matching the text of the
+             * filter, and updates the options of the select of the plugins with
+             * the plugins of the records, the summary, the gauge of the kept
+             * records and the counts of the menu of the clear.
              */
             var _render = function() {
                 var records = _window.data("udebug_records");
+                var kept = _window.data("udebug_kept");
+                var all = kept.concat(records);
                 var minimum = LEVELS.indexOf(matchedObject.data("level"));
                 var selected = plugin.val();
                 var terms = _terms(search.val());
                 var names = [];
+                var loads = [];
                 var count = 0;
                 list.empty();
 
-                // iterates over the records from the newest one, collecting
-                // the names of their plugins and adding the visible ones
-                for (var index = records.length - 1; index >= 0; index--) {
-                    var record = records[index];
+                // iterates over the records from the newest one (the kept ones
+                // being older than the ones of the page), collecting the names
+                // of their plugins and the loads of the kept ones and adding the
+                // visible ones, the kept ones faded with their page and load
+                for (var index = all.length - 1; index >= 0; index--) {
+                    var record = all[index];
+                    var isKept = index < kept.length;
                     var _level = record.level === "critical" ? "error" : record.level;
                     names.indexOf(record.name) === -1 && names.push(record.name);
+                    isKept && loads.indexOf(record.loaded) === -1 && loads.push(record.loaded);
                     if (LEVELS.indexOf(_level) < minimum) {
                         continue;
                     }
@@ -915,16 +1106,39 @@
                     _highlight(levelElement, record.level.toUpperCase(), terms);
                     _highlight(nameElement, record.name, terms);
                     _highlight(messageElement, record.message, terms);
+                    isKept && item.addClass("kept");
+                    isKept && item.attr("title", String.prototype.formatC.apply(
+                        jQuery.uxlocale("Kept from %s, loaded at %s"),
+                        [record.path, _time(new Date(record.loaded))]));
                     list.append(item);
                     count++;
                 }
 
                 // adds the message of no records in case no record is visible
-                // and updates the summary with the counts of the records
+                // and updates the summary with the counts of the records, and of
+                // the kept ones and their loads in case there are kept records
                 count === 0 && list.append("<li class=\"debug-bar-log-empty\">"
                     + jQuery.uxlocale("No records") + "</li>");
-                summary.text(String.prototype.formatC.apply(
-                    jQuery.uxlocale("%s of %s records, newest first"), [count, records.length]));
+                if (kept.length) {
+                    summary.text(String.prototype.formatC.apply(
+                        jQuery.uxlocale("%s of %s records, %s from %s earlier loads"),
+                        [count, all.length, kept.length, loads.length]));
+                } else {
+                    summary.text(String.prototype.formatC.apply(
+                        jQuery.uxlocale("%s of %s records, newest first"), [count, records.length]));
+                }
+
+                // updates the gauge of the records kept across the loads of the
+                // tab (the ones of the page included, as they're kept once it's
+                // hidden) and the counts of the records of the menu of the clear
+                var total = Math.min(all.length, MAXIMUM_KEPT);
+                gaugeFill.css("width", (total * 100 / MAXIMUM_KEPT) + "%");
+                gaugeText.text(String.prototype.formatC.apply(jQuery.uxlocale("%s of %s kept"),
+                    [total, MAXIMUM_KEPT]));
+                pageHint.text(String.prototype.formatC.apply(jQuery.uxlocale("%s records"),
+                    [records.length]));
+                allHint.text(String.prototype.formatC.apply(
+                    jQuery.uxlocale("%s records in %s loads"), [all.length, loads.length + 1]));
 
                 // adds the plugins of the records that are not yet options of
                 // the select of the plugins, in the order of their names
@@ -957,20 +1171,86 @@
                 logger.info("Log level changed:", _level);
             });
 
-            // registers for the click in the clear button so that the records
-            // of the logs are removed, notifying the bar about it (that
-            // updates the counts of its header)
-            clear.click(function() {
-                var records = _window.data("udebug_records");
-                records.splice(0, records.length);
-                matchedObject.triggerHandler("clear");
+            // registers for the change of the switch of the persistence of the
+            // logs so that it's stored in the local storage of the browser (as
+            // read once the page is hidden, to keep its records), the records
+            // kept by the earlier loads being removed once it's turned off,
+            // notifying the bar about it
+            persist.change(function() {
+                var isPersisted = persist.is(":checked");
+                if (isPersisted) {
+                    _set("omni:debug:persist", "1");
+                } else {
+                    _remove("omni:debug:persist");
+                    _remove("omni:debug:records", true);
+                    _window.data("udebug_kept", []);
+                }
+                panel.toggleClass("persisted", isPersisted);
+                split.removeClass("open");
+                matchedObject.triggerHandler("kept");
+                logger.info("Persist logs changed:", isPersisted);
             });
 
-            // registers for the records, the level and the clear of the bar,
-            // for the change of the plugin and for the keys of the filter so
-            // that the records are rendered again, and renders the records
+            /**
+             * Clears the records of the logs of the page and, optionally, the
+             * ones kept by the earlier loads of the tab (in the session storage
+             * of the browser too, marking the time of the clear so that the
+             * earlier pages restored from the cache of the browser remove the
+             * records they kept), hiding the menu of the clear and notifying
+             * the bar about it (that updates the counts of its header).
+             *
+             * @param {Boolean}
+             *            all If the records kept by the earlier loads of the
+             *            tab are cleared as well.
+             */
+            var _clear = function(all) {
+                var records = _window.data("udebug_records");
+                records.splice(0, records.length);
+                if (all) {
+                    _remove("omni:debug:records", true);
+                    _set("omni:debug:cleared", String(new Date().getTime()), true);
+                    _window.data("udebug_kept", []);
+                }
+                split.removeClass("open");
+                matchedObject.triggerHandler("clear");
+            };
+
+            // registers for the click in the clear button so that the records
+            // of the logs of the page are removed, for the click in the button
+            // of the other options of the clear so that its menu is shown (or
+            // hidden) and for the click in the items of the menu so that the
+            // records of the page, or every kept record, are removed
+            clear.click(function() {
+                _clear(false);
+            });
+            more.click(function() {
+                split.toggleClass("open");
+            });
+            items.click(function() {
+                var element = jQuery(this);
+                _clear(element.attr("data-name") === "all");
+            });
+
+            // registers for the click in the document so that the menu of the
+            // clear is hidden once anything else is clicked, unregistering once
+            // the bar is destroyed
+            var onClick = null;
+            _document.bind("click", onClick = function(event) {
+                jQuery.contains(split[0], event.target) || split.removeClass("open");
+            });
+            matchedObject.bind("destroyed", function() {
+                _document.unbind("click", onClick);
+            });
+
+            // registers for the kept records of the bar (read again once the
+            // page is restored from the cache of the browser) so that the switch
+            // of the persistence follows the value of the local storage, and
+            // for the records, the level, the clear and the kept records of the
+            // bar, for the change of the plugin and for the keys of the filter
+            // so that the records are rendered again, and renders the records
             // already kept
-            matchedObject.bind("record level clear", _render);
+            matchedObject.bind("kept", _persisted);
+            matchedObject.bind("record level clear kept", _render);
             plugin.change(_render);
             search.keyup(_render);
             _render();
@@ -3430,11 +3710,12 @@
         });
 
         // starts the variables that are going to store the handlers of the
-        // records of the logs, of the keys of the document, of the resize
-        // of the window and of the hide of the modals, so that they are
-        // unregistered once the bar is destroyed (eg: its contents replaced
-        // by the async navigation)
+        // records of the logs, of the kept records, of the keys of the
+        // document, of the resize of the window and of the hide of the modals,
+        // so that they are unregistered once the bar is destroyed (eg: its
+        // contents replaced by the async navigation)
         var onRecord = null;
+        var onKept = null;
         var onKeyDown = null;
         var onResize = null;
         var onModal = null;
@@ -3444,6 +3725,15 @@
         _body.bind("debug_record", onRecord = function(event, record) {
             _count();
             matchedObject.triggerHandler("record", [record]);
+        });
+
+        // registers for the records kept by the earlier loads of the tab being
+        // read again (once the page is restored from the cache of the browser,
+        // its own records being removed in case they were cleared since) so
+        // that the counts of the header are updated and the tools notified
+        _body.bind("debug_kept", onKept = function() {
+            _count();
+            matchedObject.triggerHandler("kept");
         });
 
         // registers for the key down in the document so that the shortcut
@@ -3496,6 +3786,7 @@
             var stack = jQuery("> .notifications-stack.bottom-left", _body);
             var windows = jQuery(".window");
             _body.unbind("debug_record", onRecord);
+            _body.unbind("debug_kept", onKept);
             _document.unbind("keydown", onKeyDown);
             _window.unbind("resize", onResize);
             _body.unbind("hide_modal", onModal);
