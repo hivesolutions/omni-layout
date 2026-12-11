@@ -4905,16 +4905,18 @@
          * the tab (read again, as a later load may have kept its own once this
          * page is restored from the cache of the browser), in the order of
          * their times, the oldest ones being dropped once the limit is reached,
-         * and marks the time they're stored at (so that a later clear of every
-         * kept record removes them from the page once it's restored).
+         * and marks each record of the page with the time it's stored at (so
+         * that a later clear of every kept record removes the records stored
+         * before it from the page once it's restored, and not the later ones).
          */
         var _keep = function() {
-            _window.data("udebug_stored", new Date().getTime());
             var loaded = _window.data("udebug_loaded");
             var records = _window.data("udebug_records");
+            var stored = new Date().getTime();
             var kept = _kept();
             var values = [];
             for (var index = 0; index < records.length; index++) {
+                records[index].stored = stored;
                 kept.push(jQuery.extend({}, records[index], {
                     loaded: loaded
                 }));
@@ -4997,8 +4999,8 @@
             // are kept in the session storage while the logs are persisted, and
             // for the show of the page restored from the cache so that the kept
             // records (of the loads since) are read again, the records of the
-            // page being removed in case they were kept and every kept record
-            // was cleared since (by a later load), notifying the bars
+            // page that were kept before every kept record was cleared (by a
+            // later load) being removed, notifying the bars
             _window.bind("pagehide", function() {
                 _get("omni:debug:persist") && _keep();
             });
@@ -5008,9 +5010,11 @@
                     return;
                 }
                 var records = _window.data("udebug_records");
-                var stored = _window.data("udebug_stored");
                 var cleared = Number(_get("omni:debug:cleared", true));
-                stored && cleared >= stored && records.splice(0, records.length);
+                for (var index = records.length - 1; index >= 0; index--) {
+                    var stored = records[index].stored;
+                    stored && cleared >= stored && records.splice(index, 1);
+                }
                 _window.data("udebug_kept", _get("omni:debug:persist") ? _kept() : []);
                 _body.triggerHandler("debug_kept");
             });
