@@ -22,6 +22,10 @@
         var _window = jQuery(window);
         var _body = jQuery("body");
 
+        // retrieves the logger of the plugin, to be used to log the
+        // establishment of the pushi connection and its login
+        var logger = jQuery.uxlogger("unotifications");
+
         // retrieves the values for the is registered to the
         // notifications global registration and then updates
         // the value to a valid value
@@ -487,6 +491,10 @@
             // registers for the connect event so that at the end of
             // the connection the base channels are subscribed
             pushi.bind("connect", function(event) {
+                // logs the establishment of the connection, together with
+                // the identifier of the socket assigned by the server
+                logger.info("Pushi connection established:", this.socketId);
+
                 // retrieves the complete set of list items for the
                 // current list so that they may be marked as read
                 var items = jQuery("li", list);
@@ -511,6 +519,18 @@
                 this.subscribe("personal-" + username);
             });
 
+            // registers for the disconnect event to log the loss of the
+            // connection, that is going to be retried by the pushi object
+            pushi.bind("disconnect", function(event) {
+                logger.warn("Pushi connection lost, retrying");
+            });
+
+            // registers for the error event to log the errors sent by the
+            // server (eg: a refused login of a channel), with their channel
+            pushi.bind("pusher:error", function(event, data, channel) {
+                logger.warn("Pushi error:", data, channel);
+            });
+
             // registers for the subscribe event to be able to create the previously
             // existing events from the stored (logged) ones
             pushi.bind("subscribe", function(event, channel, data) {
@@ -520,6 +540,10 @@
                 if (!isPersonal) {
                     return;
                 }
+
+                // logs the login of the personal channel, that has been
+                // authenticated and subscribed by the server
+                logger.info("Pushi login of the channel:", channel);
 
                 // extracts the list of events from the provided data and
                 // the iterates over them to create the various notifications
