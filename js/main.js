@@ -4904,9 +4904,12 @@
          * storage of the browser, after the ones kept by the earlier loads of
          * the tab (read again, as a later load may have kept its own once this
          * page is restored from the cache of the browser), in the order of
-         * their times, the oldest ones being dropped once the limit is reached.
+         * their times, the oldest ones being dropped once the limit is reached,
+         * and marks the time they're stored at (so that a later clear of every
+         * kept record removes them from the page once it's restored).
          */
         var _keep = function() {
+            _window.data("udebug_stored", new Date().getTime());
             var loaded = _window.data("udebug_loaded");
             var records = _window.data("udebug_records");
             var kept = _kept();
@@ -4993,7 +4996,9 @@
             // reload, or kept in the cache of the browser) so that its records
             // are kept in the session storage while the logs are persisted, and
             // for the show of the page restored from the cache so that the kept
-            // records (of the loads since) are read again, notifying the bars
+            // records (of the loads since) are read again, the records of the
+            // page being removed in case they were kept and every kept record
+            // was cleared since (by a later load), notifying the bars
             _window.bind("pagehide", function() {
                 _get("omni:debug:persist") && _keep();
             });
@@ -5002,6 +5007,10 @@
                 if (!original.persisted) {
                     return;
                 }
+                var records = _window.data("udebug_records");
+                var stored = _window.data("udebug_stored");
+                var cleared = Number(_get("omni:debug:cleared", true));
+                stored && cleared >= stored && records.splice(0, records.length);
                 _window.data("udebug_kept", _get("omni:debug:persist") ? _kept() : []);
                 _body.triggerHandler("debug_kept");
             });
@@ -5174,12 +5183,22 @@
                 panel);
             var list = jQuery(".debug-bar-logs", panel);
 
+            /**
+             * Sets the switch of the persistence of the logs with the value of
+             * the local storage (changed by a later load of the tab once this
+             * page is restored from the cache of the browser), without notifying
+             * its change, marking the panel so that the gauge of the kept
+             * records and the menu of the clear are shown while it's on.
+             */
+            var _persisted = function() {
+                var isPersisted = Boolean(_get("omni:debug:persist"));
+                persist.attr("checked", isPersisted);
+                panel.toggleClass("persisted", isPersisted);
+            };
+
             // sets the switch of the persistence of the logs with the value of
-            // the local storage, marking the panel so that the gauge of the kept
-            // records and the menu of the clear are shown while it's on
-            var isPersisted = Boolean(_get("omni:debug:persist"));
-            persist.attr("checked", isPersisted);
-            panel.toggleClass("persisted", isPersisted);
+            // the local storage
+            _persisted();
 
             // populates the select of the level with the levels of the logs,
             // with their names localized and the current level selected
@@ -5452,7 +5471,9 @@
             /**
              * Clears the records of the logs of the page and, optionally, the
              * ones kept by the earlier loads of the tab (in the session storage
-             * of the browser too), hiding the menu of the clear and notifying
+             * of the browser too, marking the time of the clear so that the
+             * earlier pages restored from the cache of the browser remove the
+             * records they kept), hiding the menu of the clear and notifying
              * the bar about it (that updates the counts of its header).
              *
              * @param {Boolean}
@@ -5464,6 +5485,7 @@
                 records.splice(0, records.length);
                 if (all) {
                     _remove("omni:debug:records", true);
+                    _set("omni:debug:cleared", String(new Date().getTime()), true);
                     _window.data("udebug_kept", []);
                 }
                 split.removeClass("open");
@@ -5497,10 +5519,14 @@
                 _document.unbind("click", onClick);
             });
 
-            // registers for the records, the level, the clear and the kept
-            // records of the bar, for the change of the plugin and for the keys
-            // of the filter so that the records are rendered again, and renders
-            // the records already kept
+            // registers for the kept records of the bar (read again once the
+            // page is restored from the cache of the browser) so that the switch
+            // of the persistence follows the value of the local storage, and
+            // for the records, the level, the clear and the kept records of the
+            // bar, for the change of the plugin and for the keys of the filter
+            // so that the records are rendered again, and renders the records
+            // already kept
+            matchedObject.bind("kept", _persisted);
             matchedObject.bind("record level clear kept", _render);
             plugin.change(_render);
             search.keyup(_render);
@@ -7979,9 +8005,11 @@
         });
 
         // registers for the records kept by the earlier loads of the tab being
-        // read again (once the page is restored from the cache of the browser)
-        // so that the tools are notified about them
+        // read again (once the page is restored from the cache of the browser,
+        // its own records being removed in case they were cleared since) so
+        // that the counts of the header are updated and the tools notified
         _body.bind("debug_kept", onKept = function() {
+            _count();
             matchedObject.triggerHandler("kept");
         });
 
