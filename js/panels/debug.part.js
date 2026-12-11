@@ -589,9 +589,11 @@
          * the browser by the earlier loads of the pages of the tab (while the
          * logs are persisted), as records of the logs, skipping the ones of
          * the current load (kept once it was hidden, eg: in the cache of the
-         * browser), unless they're requested, and the ones that are not valid
-         * (eg: stored by another version of the bar), an empty list in case
-         * there's none.
+         * browser), unless they're requested, the ones kept by another user
+         * (signed in the tab before, eg: in a shared terminal, so that no user
+         * sees the records of another one, being dropped once the records are
+         * kept again) and the ones that are not valid (eg: stored by another
+         * version of the bar), an empty list in case there's none.
          *
          * @param {Boolean}
          *            current If the records kept by the current load are
@@ -601,6 +603,7 @@
          */
         var _kept = function(current) {
             var loaded = _window.data("udebug_loaded");
+            var user = String(_body.data("username") || "");
             var values = null;
             var kept = [];
             try {
@@ -614,7 +617,7 @@
                 var isValid = typeof value.time === "number" && typeof value.loaded === "number"
                     && (LEVELS.indexOf(value.level) !== -1 || value.level === "critical")
                     && typeof value.name === "string" && typeof value.message === "string"
-                    && typeof value.path === "string";
+                    && typeof value.path === "string" && value.user === user;
                 if (!isValid || (value.loaded === loaded && !current)) {
                     continue;
                 }
@@ -633,10 +636,11 @@
         /**
          * Stores the provided records of the logs (each one with the time of
          * its load) in the session storage of the browser, as the records
-         * kept by the loads of the tab, in the order of their times, the oldest
-         * ones being dropped once the limit is reached, and while they don't
-         * fit in the session storage (dropping half of them each time, as
-         * a few long messages may fill it), removing them once none fits.
+         * kept by the loads of the tab for the user of the page, in the order
+         * of their times, the oldest ones being dropped once the limit is
+         * reached, and while they don't fit in the session storage (dropping
+         * half of them each time, as a few long messages may fill it), removing
+         * them once none fits.
          *
          * @param {Array}
          *            kept The records of the logs to be stored.
@@ -644,6 +648,7 @@
          *         ones of the provided records.
          */
         var _store = function(kept) {
+            var user = String(_body.data("username") || "");
             kept.sort(function(first, second) {
                 return first.time.getTime() - second.time.getTime();
             });
@@ -658,7 +663,8 @@
                         name: record.name,
                         message: record.message,
                         path: record.path,
-                        loaded: record.loaded
+                        loaded: record.loaded,
+                        user: user
                     });
                 }
                 if (_set("omni:debug:records", JSON.stringify(values), true)) {
@@ -772,14 +778,18 @@
             // registers for the hide of the page (once it's unloaded, eg: by a
             // reload, or kept in the cache of the browser) so that its records
             // are kept in the session storage while the logs are persisted (the
-            // ones of the tab being removed otherwise, as the persistence may be
-            // turned off elsewhere, eg: by another tab or the storage tool), and
-            // for the show of the page restored from the cache so that the kept
-            // records (of the loads since) are read again, the records of the
-            // page that were kept before every kept record was cleared (by a
-            // later load) being removed, notifying the bars
+            // ones of the tab being dropped otherwise, as the switch does, as the
+            // persistence may be turned off elsewhere, eg: by another tab or the
+            // storage tool), and for the show of the page restored from the cache
+            // so that the kept records (of the loads since) are read again, the
+            // records of the page that were kept before every kept record was
+            // cleared (by a later load) being removed, notifying the bars
             _window.bind("pagehide", function() {
-                _get("omni:debug:persist") ? _keep() : _remove("omni:debug:records", true);
+                if (_get("omni:debug:persist")) {
+                    _keep();
+                } else if (_get("omni:debug:records", true) !== null) {
+                    _drop();
+                }
             });
             _window.bind("pageshow", function(event) {
                 var original = event.originalEvent || event;
@@ -2435,9 +2445,11 @@
                 lastError.text(jQuery.uxlocale("None in this page"));
             };
 
-            // registers for the records and the clear of the bar so that the
-            // last error is rendered again, and renders it
-            matchedObject.bind("record clear", _render);
+            // registers for the records, the clear and the kept records of the
+            // bar (as the records of the page may be removed once it's restored
+            // from the cache of the browser) so that the last error is rendered
+            // again, and renders it
+            matchedObject.bind("record clear kept", _render);
             _render();
         };
 
