@@ -1983,7 +1983,7 @@
         "Clear": "Clear",
         "No records": "No records",
         "%s of %s records, newest first": "%s of %s records, newest first",
-        "%s of %s records, %s from %s earlier loads": "%s of %s records, %s from %s earlier loads",
+        "%s of %s records, %s from %s other loads": "%s of %s records, %s from %s other loads",
         "Persist logs": "Persist logs",
         "Keep the records across the reloads of this tab": "Keep the records across the reloads of this tab",
         "%s of %s kept": "%s of %s kept",
@@ -2248,7 +2248,7 @@
         "Clear": "Limpar",
         "No records": "Sem registos",
         "%s of %s records, newest first": "%s de %s registos, os mais recentes primeiro",
-        "%s of %s records, %s from %s earlier loads": "%s de %s registos, %s de %s carregamentos anteriores",
+        "%s of %s records, %s from %s other loads": "%s de %s registos, %s de %s outros carregamentos",
         "Persist logs": "Guardar registos",
         "Keep the records across the reloads of this tab": "Guardar os registos ao recarregar este separador",
         "%s of %s kept": "%s de %s guardados",
@@ -4574,14 +4574,18 @@
          * @param {Boolean}
          *            session If the value is stored in the session storage
          *            (the one of the tab) instead of the local one.
+         * @return {Boolean} If the value was stored, as the storage may not be
+         *         accessible or be full.
          */
         var _set = function(key, value, session) {
             try {
                 var storage = session ? window.sessionStorage : window.localStorage;
                 storage && storage.setItem(key, value);
+                return Boolean(storage);
             } catch (exception) {
                 // ignores the exception as the storage of the values of the
                 // bar is a convenience of the browser (best effort)
+                return false;
             }
         };
 
@@ -4907,29 +4911,40 @@
          * Stores the provided records of the logs (each one with the time of
          * its load) in the session storage of the browser, as the records
          * kept by the loads of the tab, in the order of their times, the oldest
-         * ones being dropped once the limit is reached.
+         * ones being dropped once the limit is reached, and while they don't
+         * fit in the session storage (dropping half of them each time, as
+         * a few long messages may fill it), removing them once none fits.
          *
          * @param {Array}
          *            kept The records of the logs to be stored.
+         * @return {Array} The records of the logs that were stored, the newest
+         *         ones of the provided records.
          */
         var _store = function(kept) {
-            var values = [];
             kept.sort(function(first, second) {
                 return first.time.getTime() - second.time.getTime();
             });
             kept = kept.slice(-MAXIMUM_KEPT);
-            for (var index = 0; index < kept.length; index++) {
-                var record = kept[index];
-                values.push({
-                    time: record.time.getTime(),
-                    level: record.level,
-                    name: record.name,
-                    message: record.message,
-                    path: record.path,
-                    loaded: record.loaded
-                });
+            while (kept.length) {
+                var values = [];
+                for (var index = 0; index < kept.length; index++) {
+                    var record = kept[index];
+                    values.push({
+                        time: record.time.getTime(),
+                        level: record.level,
+                        name: record.name,
+                        message: record.message,
+                        path: record.path,
+                        loaded: record.loaded
+                    });
+                }
+                if (_set("omni:debug:records", JSON.stringify(values), true)) {
+                    return kept;
+                }
+                kept = kept.slice(Math.ceil(kept.length / 2));
             }
-            _set("omni:debug:records", JSON.stringify(values), true);
+            _remove("omni:debug:records", true);
+            return kept;
         };
 
         /**
@@ -4938,9 +4953,10 @@
          * kept by the loads of the tab (read again, as a later load may have
          * kept its own once this page is restored from the cache of the
          * browser, and the ones of this load being kept even once dropped from
-         * memory), marking each one with the time it's stored at (so that a
-         * later clear of every kept record removes the records stored before
-         * it from the page once it's restored, and not the later ones).
+         * memory), marking each one stored with the time it's stored at (so
+         * that a later clear of every kept record removes the records stored
+         * before it from the page once it's restored, and not the later ones,
+         * nor the ones that didn't fit in the session storage).
          */
         var _keep = function() {
             var loaded = _window.data("udebug_loaded");
@@ -4951,12 +4967,15 @@
                 if (records[index].stored) {
                     continue;
                 }
-                records[index].stored = stored;
                 kept.push(jQuery.extend({}, records[index], {
-                    loaded: loaded
+                    loaded: loaded,
+                    record: records[index]
                 }));
             }
-            _store(kept);
+            kept = _store(kept);
+            for (var index = 0; index < kept.length; index++) {
+                kept[index].record && (kept[index].record.stored = stored);
+            }
         };
 
         /**
@@ -5369,17 +5388,20 @@
 
             /**
              * Renders the records of the logs in the list of the panel, the
-             * newest first (the ones of the page before the ones kept by the
-             * earlier loads of the tab), keeping the ones at or above the level
-             * of the bar, of the selected plugin and matching the text of the
-             * filter, and updates the options of the select of the plugins with
-             * the plugins of the records, the summary, the gauge of the kept
-             * records and the counts of the menu of the clear.
+             * newest first (the ones of the page with the ones kept by the
+             * other loads of the tab, the later ones included once the page is
+             * restored from the cache of the browser), keeping the ones at or
+             * above the level of the bar, of the selected plugin and matching
+             * the text of the filter, and updates the options of the select of
+             * the plugins with the plugins of the records, the summary, the
+             * gauge of the kept records and the counts of the menu of the clear.
              */
             var _render = function() {
                 var records = _window.data("udebug_records");
                 var kept = _window.data("udebug_kept");
-                var all = kept.concat(records);
+                var all = kept.concat(records).sort(function(first, second) {
+                    return first.time.getTime() - second.time.getTime();
+                });
                 var minimum = LEVELS.indexOf(matchedObject.data("level"));
                 var selected = plugin.val();
                 var terms = _terms(search.val());
@@ -5389,12 +5411,12 @@
                 list.empty();
 
                 // iterates over the records from the newest one (the kept ones
-                // being older than the ones of the page), collecting the names
-                // of their plugins and the loads of the kept ones and adding the
+                // told apart by the time of their load), collecting the names of
+                // their plugins and the loads of the kept ones and adding the
                 // visible ones, the kept ones faded with their page and load
                 for (var index = all.length - 1; index >= 0; index--) {
                     var record = all[index];
-                    var isKept = index < kept.length;
+                    var isKept = record.loaded !== undefined;
                     var _level = record.level === "critical" ? "error" : record.level;
                     names.indexOf(record.name) === -1 && names.push(record.name);
                     isKept && loads.indexOf(record.loaded) === -1 && loads.push(record.loaded);
@@ -5437,7 +5459,7 @@
                     + jQuery.uxlocale("No records") + "</li>");
                 if (kept.length) {
                     summary.text(String.prototype.formatC.apply(
-                        jQuery.uxlocale("%s of %s records, %s from %s earlier loads"),
+                        jQuery.uxlocale("%s of %s records, %s from %s other loads"),
                         [count, all.length, kept.length, loads.length]));
                 } else {
                     summary.text(String.prototype.formatC.apply(

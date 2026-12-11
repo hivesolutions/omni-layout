@@ -58,7 +58,7 @@
         "Clear": "Limpar",
         "No records": "Sem registos",
         "%s of %s records, newest first": "%s de %s registos, os mais recentes primeiro",
-        "%s of %s records, %s from %s earlier loads": "%s de %s registos, %s de %s carregamentos anteriores",
+        "%s of %s records, %s from %s other loads": "%s de %s registos, %s de %s outros carregamentos",
         "Persist logs": "Guardar registos",
         "Keep the records across the reloads of this tab": "Guardar os registos ao recarregar este separador",
         "%s of %s kept": "%s de %s guardados",

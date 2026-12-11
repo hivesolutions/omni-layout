@@ -58,7 +58,7 @@
         "Clear": "Clear",
         "No records": "No records",
         "%s of %s records, newest first": "%s of %s records, newest first",
-        "%s of %s records, %s from %s earlier loads": "%s of %s records, %s from %s earlier loads",
+        "%s of %s records, %s from %s other loads": "%s of %s records, %s from %s other loads",
         "Persist logs": "Persist logs",
         "Keep the records across the reloads of this tab": "Keep the records across the reloads of this tab",
         "%s of %s kept": "%s of %s kept",
