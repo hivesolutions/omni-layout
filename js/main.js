@@ -5569,26 +5569,46 @@
                 _clear(element.attr("data-name") === "all");
             });
 
+            /**
+             * Schedules the rendering of the records of the logs once the
+             * current task is done, unless it's already scheduled, so that a
+             * burst of records (eg: the ones logged while the page loads) is
+             * rendered once, instead of once for each record, as the list may
+             * hold the records kept by the other loads of the tab.
+             */
+            var renderTimeout = null;
+            var _schedule = function() {
+                if (renderTimeout !== null) {
+                    return;
+                }
+                renderTimeout = setTimeout(function() {
+                    renderTimeout = null;
+                    _render();
+                }, 0);
+            };
+
             // registers for the click in the document so that the menu of the
             // clear is hidden once anything else is clicked, unregistering once
-            // the bar is destroyed
+            // the bar is destroyed (with the rendering that is scheduled)
             var onClick = null;
             _document.bind("click", onClick = function(event) {
                 jQuery.contains(split[0], event.target) || split.removeClass("open");
             });
             matchedObject.bind("destroyed", function() {
                 _document.unbind("click", onClick);
+                clearTimeout(renderTimeout);
             });
 
             // registers for the kept records of the bar (read again once the
             // page is restored from the cache of the browser) so that the switch
-            // of the persistence follows the value of the local storage, and
-            // for the records, the level, the clear and the kept records of the
-            // bar, for the change of the plugin and for the keys of the filter
-            // so that the records are rendered again, and renders the records
-            // already kept
+            // of the persistence follows the value of the local storage, for
+            // the records of the bar so that their rendering is scheduled, and
+            // for the level, the clear and the kept records of the bar, for the
+            // change of the plugin and for the keys of the filter so that the
+            // records are rendered again, and renders the records already kept
             matchedObject.bind("kept", _persisted);
-            matchedObject.bind("record level clear kept", _render);
+            matchedObject.bind("record", _schedule);
+            matchedObject.bind("level clear kept", _render);
             plugin.change(_render);
             search.keyup(_render);
             _render();
