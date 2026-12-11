@@ -2451,6 +2451,10 @@
         // to be used for some event registration
         var _body = jQuery("body");
 
+        // retrieves the logger of the plugin, to be used to log the
+        // establishment of the pushi connection and its login
+        var logger = jQuery.uxlogger("uchat");
+
         var placePanels = function(panels, animate) {
             // retrieves the window dimensions, both the
             // height (discounting the room left at the end
@@ -2812,6 +2816,10 @@
             // or to be able to register for the channels and to re-enable
             // all the visuals to the default situation
             pushi.bind("connect", function(event) {
+                // logs the establishment of the connection, together with
+                // the identifier of the socket assigned by the server
+                logger.info("Pushi connection established:", this.socketId);
+
                 // runs the initial subscription of the channels related with
                 // the current chat operations
                 this.subscribe("global");
@@ -2835,6 +2843,10 @@
             // to be able to change the layout properly disabling the complete
             // set of panels and setting the names panel to disconnected
             pushi.bind("disconnect", function(even) {
+                // logs the loss of the connection, that is going to be
+                // retried by the pushi object
+                logger.warn("Pushi connection lost, retrying");
+
                 // updates the main status class so the layout may
                 // be update according to the status rules
                 _element.removeClass("connected");
@@ -2849,10 +2861,20 @@
                 }
             });
 
+            // registers for the error event to log the errors sent by the
+            // server (eg: a refused login of a channel), with their channel
+            pushi.bind("pusher:error", function(event, data, channel) {
+                logger.warn("Pushi error:", data, channel);
+            });
+
             // register to the subscribe event in the current pushi
             // object so that its able to detect the registration
             // of the various channel and act on them
             pushi.bind("subscribe", function(event, channel, data) {
+                // logs the login of the channel, that has been subscribed
+                // (and authenticated, when required) by the server
+                logger.info("Pushi login of the channel:", channel);
+
                 // in case the channel that has been registered is not
                 // the presence status nothing is meant to be done and
                 // so the control flow returns immediately
@@ -8081,6 +8103,10 @@
         var _window = jQuery(window);
         var _body = jQuery("body");
 
+        // retrieves the logger of the plugin, to be used to log the
+        // establishment of the pushi connection and its login
+        var logger = jQuery.uxlogger("unotifications");
+
         // retrieves the values for the is registered to the
         // notifications global registration and then updates
         // the value to a valid value
@@ -8546,6 +8572,10 @@
             // registers for the connect event so that at the end of
             // the connection the base channels are subscribed
             pushi.bind("connect", function(event) {
+                // logs the establishment of the connection, together with
+                // the identifier of the socket assigned by the server
+                logger.info("Pushi connection established:", this.socketId);
+
                 // retrieves the complete set of list items for the
                 // current list so that they may be marked as read
                 var items = jQuery("li", list);
@@ -8570,6 +8600,18 @@
                 this.subscribe("personal-" + username);
             });
 
+            // registers for the disconnect event to log the loss of the
+            // connection, that is going to be retried by the pushi object
+            pushi.bind("disconnect", function(event) {
+                logger.warn("Pushi connection lost, retrying");
+            });
+
+            // registers for the error event to log the errors sent by the
+            // server (eg: a refused login of a channel), with their channel
+            pushi.bind("pusher:error", function(event, data, channel) {
+                logger.warn("Pushi error:", data, channel);
+            });
+
             // registers for the subscribe event to be able to create the previously
             // existing events from the stored (logged) ones
             pushi.bind("subscribe", function(event, channel, data) {
@@ -8579,6 +8621,10 @@
                 if (!isPersonal) {
                     return;
                 }
+
+                // logs the login of the personal channel, that has been
+                // authenticated and subscribed by the server
+                logger.info("Pushi login of the channel:", channel);
 
                 // extracts the list of events from the provided data and
                 // the iterates over them to create the various notifications
