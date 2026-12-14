@@ -2843,9 +2843,12 @@
                 logger.info("Pushi connection established:", this.socketId);
 
                 // runs the initial subscription of the channels related with
-                // the current chat operations
-                this.subscribe("global");
-                this.subscribe("presence-status");
+                // the current chat operations, in case the panel still has an
+                // app key (none once signed in as a user without pushi), so
+                // that a reconnection never subscribes them for another user
+                var key = _element.attr("data-key");
+                key && this.subscribe("global");
+                key && this.subscribe("presence-status");
 
                 // updates the main status class so the layout may
                 // be update according to the status rules
@@ -2989,9 +2992,12 @@
 
             // verifies if the chat panel is meant to be set as visible
             // or invisible, this is done by checking it agains the proper
-            // side bar existence (or not)
+            // side bar existence (or not) and the app key of pushi, as with
+            // no key there's no connection (and the panel would be shown as
+            // signing in forever)
             var isVisible = element.parent(".sidebar");
-            if (isVisible.length > 0) {
+            var key = element.attr("data-key");
+            if (isVisible.length > 0 && key) {
                 element.removeClass("invisible");
             } else {
                 element.addClass("invisible");
@@ -3100,6 +3106,13 @@
                     baseUrl: url,
                     authEndpoint: pushi.options.authEndpoint
                 });
+            }
+            // otherwise there's no app key for the new user (eg: of an instance
+            // without pushi) and the channels of the previous user are left, so
+            // that none of their messages reaches the new one
+            else if (pushi) {
+                pushi.unsubscribe("global");
+                pushi.unsubscribe("presence-status");
             }
         });
 
