@@ -2785,36 +2785,7 @@
             }
         };
 
-        // iterateas over each of the matched object to add the sound
-        // element to be used in notification
-        matchedObject.each(function(index, element) {
-            // retrieves the reference to the current element in
-            // iteration and uses it to retrieve a series of parts
-            // of the element that compose it for further usage
-            var _element = jQuery(this);
-
-            // checks if the current element is already connection registered
-            // in case it is avoid the current logic (skips registration)
-            var isRegistered = _element.data("registered") || false;
-            if (isRegistered) {
-                return;
-            }
-
-            // sets the current element as registered avoiding any extra
-            // registration in the current context (could cause problems)
-            _element.data("registered", true);
-
-            // retrieves the "global" reference to the body element
-            // to be used for the communication
-            var _body = jQuery("body");
-
-            // retrieves the reference to the variable containing
-            var username = _body.data("username");
-
-            // updates the username set in the current account to
-            // match the one considered to be the new one
-            _element.data("username", username);
-
+        var connect = function(_element) {
             // retrieves the url value to be used for the chat
             // communication, and then creates the full absolute ur
             // from the base url and the communication suffix
@@ -2962,8 +2933,45 @@
                 });
 
             // saves the current pushi object reference for
-            // latter usage, in the current instance
+            // latter usage, in the current instance, together with
+            // the app key the chat has been set for
             _element.data("pushi", pushi);
+            _element.data("channels_key", key);
+        };
+
+        // iterateas over each of the matched object to add the sound
+        // element to be used in notification
+        matchedObject.each(function(index, element) {
+            // retrieves the reference to the current element in
+            // iteration and uses it to retrieve a series of parts
+            // of the element that compose it for further usage
+            var _element = jQuery(this);
+
+            // checks if the current element is already connection registered
+            // in case it is avoid the current logic (skips registration)
+            var isRegistered = _element.data("registered") || false;
+            if (isRegistered) {
+                return;
+            }
+
+            // sets the current element as registered avoiding any extra
+            // registration in the current context (could cause problems)
+            _element.data("registered", true);
+
+            // retrieves the "global" reference to the body element
+            // to be used for the communication
+            var _body = jQuery("body");
+
+            // retrieves the reference to the variable containing
+            var username = _body.data("username");
+
+            // updates the username set in the current account to
+            // match the one considered to be the new one
+            _element.data("username", username);
+
+            // creates the pushi connection of the chat, in case there's an
+            // app key for it, and registers the handlers of its events
+            connect(_element);
 
             // retrieves the value of the sound ti be played (the
             // url to the sound to be played)
@@ -3057,19 +3065,25 @@
             var element = jQuery(this);
             var _body = jQuery("body");
 
-            // retrieves the name of the currently signed in user
-            // and the name of the user registered in the chat in
-            // case they do not match there's an incoherence and
-            // the chat panel must be updated
+            // retrieves the name of the currently signed in user and the app
+            // key of the element, and the ones the chat has been set for, in
+            // case none of them changed there's nothing to be refreshed, the
+            // key being compared as well as a user of another instance may
+            // share the username (eg: admin), with another key or none at all
+            // (stored as the channels key, as the key data value falls back
+            // to the data key attribute)
             var username = _body.data("username");
             var _username = element.data("username");
-            if (username === _username) {
+            var key = element.attr("data-key");
+            var _key = element.data("channels_key");
+            if (username === _username && key === _key) {
                 return;
             }
 
-            // updates the chat panel data with the new username
-            // so that it may be used latter
+            // updates the chat panel data with the new username and app key
+            // so that they may be used latter
             element.data("username", username);
+            element.data("channels_key", key);
 
             // retrieves the reference to the complete set of chat
             // panels of the current chat panel and then removes
@@ -3106,6 +3120,13 @@
                     baseUrl: url,
                     authEndpoint: pushi.options.authEndpoint
                 });
+            }
+            // otherwise, in case there's an app key but no pushi object (the chat
+            // registered with no key, eg: of an instance without pushi), the
+            // connection is created for the new key, as if registered with it,
+            // its connect subscribing the channels once established
+            else if (key) {
+                connect(element);
             }
             // otherwise there's no app key for the new user (eg: of an instance
             // without pushi) and the channels of the previous user are left, so
