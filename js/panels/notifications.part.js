@@ -95,10 +95,12 @@
 
             // retrieves the (base) url and the app key values to be used
             // for the establishment of the pushi connection, then uses them
-            // as the various arguments for the construction of the proxy object
+            // as the various arguments for the construction of the proxy object,
+            // notice that without an app key (pushi not configured) there's no
+            // connection, as the server refuses it and it would be retried forever
             var url = _element.attr("data-base_url");
             var key = _element.attr("data-key");
-            var pushi = new Pushi(key, {
+            var pushi = key && new Pushi(key, {
                 baseUrl: url,
                 authEndpoint: absoluteUrl
             });
@@ -385,7 +387,7 @@
                 var pushi = _element.data("pushi");
                 var url = _element.attr("data-base_url");
                 var key = _element.attr("data-key");
-                var isValid = pushi.isValid(key, url);
+                var isValid = pushi && pushi.isValid(key, url);
 
                 // in case the current configuration is valid there's just a restart
                 // of the subscription process for the personal channel, this is done
@@ -397,7 +399,7 @@
                 // otherwise the configuration must be changed in the pushi object and
                 // then a (re-)open process must be triggered in it so that the connection
                 // is set under a valid state for the new key and (base) url values
-                else {
+                else if (pushi && key) {
                     pushi.reconfig(key, {
                         baseUrl: url,
                         authEndpoint: pushi.options.authEndpoint
@@ -490,7 +492,7 @@
 
             // registers for the connect event so that at the end of
             // the connection the base channels are subscribed
-            pushi.bind("connect", function(event) {
+            pushi && pushi.bind("connect", function(event) {
                 // logs the establishment of the connection, together with
                 // the identifier of the socket assigned by the server
                 logger.info("Pushi connection established:", this.socketId);
@@ -521,19 +523,19 @@
 
             // registers for the disconnect event to log the loss of the
             // connection, that is going to be retried by the pushi object
-            pushi.bind("disconnect", function(event) {
+            pushi && pushi.bind("disconnect", function(event) {
                 logger.warn("Pushi connection lost, retrying");
             });
 
             // registers for the error event to log the errors sent by the
             // server (eg: a refused login of a channel), with their channel
-            pushi.bind("pusher:error", function(event, data, channel) {
+            pushi && pushi.bind("pusher:error", function(event, data, channel) {
                 logger.warn("Pushi error:", data, channel);
             });
 
             // registers for the subscribe event to be able to create the previously
             // existing events from the stored (logged) ones
-            pushi.bind("subscribe", function(event, channel, data) {
+            pushi && pushi.bind("subscribe", function(event, channel, data) {
                 // verifies if the current channel type is personal and in
                 // case it's not returns immediately (nothing to be done)
                 var isPersonal = channel.startsWith("personal-");
@@ -567,7 +569,7 @@
             // registers for the notification event to be able to
             // present the notification to the end user using the
             // notifications list container
-            pushi.bind("notification", function(event, data, channel) {
+            pushi && pushi.bind("notification", function(event, data, channel) {
                 // verifies if the data type of the provided data is string
                 // in case it's parses it as a json string "saving" it in
                 // place of the current data element

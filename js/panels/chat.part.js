@@ -369,10 +369,12 @@
             // retrieves the base url and the app key values to be
             // used for the establishment of the pushi connection,
             // then uses them as the various arguments in the construction
-            // of the proxy object
+            // of the proxy object, notice that without an app key (pushi
+            // not configured) there's no connection, as the server refuses
+            // it and it would be retried forever
             var url = _element.attr("data-base_url");
             var key = _element.attr("data-key");
-            var pushi = new Pushi(key, {
+            var pushi = key && new Pushi(key, {
                 baseUrl: url,
                 authEndpoint: absoluteUrl
             });
@@ -380,7 +382,7 @@
             // registers for the connect event in the pushi connection in
             // or to be able to register for the channels and to re-enable
             // all the visuals to the default situation
-            pushi.bind("connect", function(event) {
+            pushi && pushi.bind("connect", function(event) {
                 // logs the establishment of the connection, together with
                 // the identifier of the socket assigned by the server
                 logger.info("Pushi connection established:", this.socketId);
@@ -407,7 +409,7 @@
             // registers for the disconnect event in the pushi connection
             // to be able to change the layout properly disabling the complete
             // set of panels and setting the names panel to disconnected
-            pushi.bind("disconnect", function(even) {
+            pushi && pushi.bind("disconnect", function(even) {
                 // logs the loss of the connection, that is going to be
                 // retried by the pushi object
                 logger.warn("Pushi connection lost, retrying");
@@ -428,14 +430,14 @@
 
             // registers for the error event to log the errors sent by the
             // server (eg: a refused login of a channel), with their channel
-            pushi.bind("pusher:error", function(event, data, channel) {
+            pushi && pushi.bind("pusher:error", function(event, data, channel) {
                 logger.warn("Pushi error:", data, channel);
             });
 
             // register to the subscribe event in the current pushi
             // object so that its able to detect the registration
             // of the various channel and act on them
-            pushi.bind("subscribe", function(event, channel, data) {
+            pushi && pushi.bind("subscribe", function(event, channel, data) {
                 // logs the login of the channel, that has been subscribed
                 // (and authenticated, when required) by the server
                 logger.info("Pushi login of the channel:", channel);
@@ -472,12 +474,12 @@
                 }
             });
 
-            pushi.bind("message",
+            pushi && pushi.bind("message",
                 function(event, data, channel, mid, timestamp) {
                     dataProcessor(data, mid, timestamp);
                 });
 
-            pushi.bind("member_added",
+            pushi && pushi.bind("member_added",
                 function(event, channel, member) {
                     var envelope = {
                         type: "status",
@@ -489,7 +491,7 @@
                     dataProcessor(envelope);
                 });
 
-            pushi.bind("member_removed",
+            pushi && pushi.bind("member_removed",
                 function(event, channel, member) {
                     var envelope = {
                         type: "status",
@@ -624,7 +626,7 @@
             var pushi = element.data("pushi");
             var url = element.attr("data-base_url");
             var key = element.attr("data-key");
-            var isValid = pushi.isValid(key, url);
+            var isValid = pushi && pushi.isValid(key, url);
 
             // in case the current configuration is valid there's just a restart
             // of the subscription process for the presence and the global channels,
@@ -638,7 +640,7 @@
             // otherwise the configuration must be changed in the pushi object and
             // then a (re-)open process must be triggered in it so that the connection
             // is set under a valid state for the new key and (base) url values
-            else {
+            else if (pushi && key) {
                 pushi.reconfig(key, {
                     baseUrl: url,
                     authEndpoint: pushi.options.authEndpoint
@@ -844,7 +846,7 @@
             // and then tries to retrieve the latest information/messages for the
             // current peer channel this would populate the chat initialy
             var pushi = owner.data("pushi");
-            pushi.latest("peer-status:" + channel, skip, count,
+            pushi && pushi.latest("peer-status:" + channel, skip, count,
                 function(channel, data) {
                     // retrieves the reference to the events sequence from the
                     // provided data object, this value will be percolated
@@ -1333,7 +1335,7 @@
             // uses it to send a message to the peer channel
             // associated with the pair (echo is enabled)
             var pushi = owner.data("pushi");
-            pushi.sendChannel("message", data,
+            pushi && pushi.sendChannel("message", data,
                 "peer-status:" + channel, true);
 
             // unsets the value from the text area, this should
