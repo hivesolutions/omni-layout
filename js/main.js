@@ -6280,6 +6280,10 @@
                     data: {},
                     success: function(data) {
                         classes = data || [];
+
+                        // renders the entities again in case they're being shown,
+                        // as the user may have typed before the classes arrive
+                        entities.hasClass("open") && _renderEntities();
                         _build();
                     },
                     error: function(request, status, error) {
